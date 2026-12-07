@@ -1,75 +1,67 @@
 # MathMentor — Task List
 
-## Fase 0 — Persiapan
-- [x] **T0.1** Finalisasi `PRD.md` dan kunci kriteria penerimaan.
-- [ ] **T0.1a** Jalankan notebook eksplorasi awal dan catat hasilnya; file notebook sudah disiapkan.
-- [ ] **T0.2** Buat struktur proyek `ml/`, `backend/`, `frontend/`, `docs/`.
-- [ ] **T0.3** Siapkan Colab T4, Google Drive, dan folder data/checkpoint/adapter.
-- [ ] **T0.4** Catat spesifikasi RTX 3050 (termasuk VRAM) dan rencana uji inference quantized.
+## Phase 0 — Project Setup
+- [x] **T0.1** Define the project scope and acceptance criteria in `PRD.md`.
+- [x] **T0.2** Confirm product direction: English-only application and tutoring; no translation pipeline.
+- [x] **T0.3** Isolate prior Indonesian work under `Indonesian_Pipeline/`; keep it unchanged and out of the main pipeline.
+- [ ] **T0.4** Confirm Colab T4 access, Google Drive paths, and target RTX 3050 VRAM.
+- [ ] **T0.5** Verify MathDial attribution/license requirements and record citation in project documentation.
 
-## Fase 1 — Eksplorasi dan Data
-- [ ] **T1.1** Jalankan `ml/01_mathdial_exploration.ipynb` untuk mengeksplorasi MathDial; lisensi/sitasi sudah dikonfirmasi pemilik proyek. Verifikasi skema, dialog, unit soal, panjang turn, distribusi langkah, dan overlap `qid`.
-- [ ] **T1.2** Jalankan pilot terjemahan sekitar 100 sampel dari `translation_pilot_source.jsonl`; bandingkan metode MT/LLM dan pilih berdasarkan kualitas.
-- [ ] **T1.3** Buat pipeline terjemahan dengan cache, checkpoint, dan proteksi angka/ekspresi.
-- [ ] **T1.4** Validasi otomatis angka, panjang, dan peran dialog; periksa sekitar 100 turn secara manual.
-- [ ] **T1.5** Bagi train/val/test per soal untuk mencegah kebocoran.
-- [ ] **T1.6** Format chat dan pastikan loss hanya dihitung pada giliran tutor.
-- [ ] **T1.7** Kurasi bank soal 30–50 soal cerita aritmetika Indonesia, 10–15 per tingkat mudah/sedang/sulit; verifikasi solusi manual.
-- [ ] **T1.8** Definisikan set uji Indonesia 50–100 soal jika data memungkinkan, termasuk prompt adversarial dan rubrik penilaian.
+## Phase 1 — Prepare English Training Data
+- [x] **T1.1** Inspect MathDial train schema: 2,262 rows, 1,035 unique qids; source retained under `data/raw/`.
+- [x] **T1.2** Build `ml/prepare_mathdial.py`; all 2,262 rows parsed with no schema/role issues.
+- [x] **T1.3** Preserve answer-leak heuristic flags as metadata; 540 source rows flagged, all retained.
+- [x] **T1.4** Split source rows by `qid` (seed 42, 90/10): 931 train qids / 104 validation qids; no overlap; supplied test split not used.
+- [x] **T1.5** Convert dialogs into 11,186 train and 1,246 validation Teacher-turn examples; loss is masked on prompt/non-Teacher tokens in the training notebook.
+- [x] **T1.6** Save prepared datasets, split manifest, and preprocessing report under `data/processed/mathdial_english_v1/`, separate from `Indonesian_Pipeline/`.
+- [x] **T1.7** Validate split disjointness, row/qid counts, schema, and parseable targets; verify token-length and training-mask checks in the Colab notebook before training.
 
-**Output:** dataset Indonesia yang tervalidasi dan terpisah, bank soal JSON, serta set evaluasi held-out.
+**Deliverables:** prepared train/validation dataset, split manifest, validation report, and reproducible preprocessing notebook/script.
 
-## Fase 2 — Baseline dan Training Model
-- [ ] **T2.1** Uji baseline prompt-only pada soal Indonesia; simpan prompt dan keluaran.
-- [ ] **T2.2** Implementasikan notebook QLoRA: tokenisasi, masking tutor-only, konfigurasi, trainer, logging, dan checkpoint Google Drive.
-- [ ] **T2.3** Jalankan training pilot; cek konsumsi VRAM, loss, kualitas keluaran, dan konfigurasi.
-- [ ] **T2.4** Jalankan training utama dan simpan adapter serta kurva train/validation loss.
-- [ ] **T2.5** Uji manual pada soal held-out dan iterasikan hanya berdasarkan temuan terukur.
-- [ ] **T2.6** Quantize/uji adapter di RTX 3050; ukur VRAM, RAM, dan latensi.
-- [ ] **T2.7** Siapkan fallback tutor template jika inference model tidak layak; tampilkan mode aktif dengan jelas.
+## Phase 2 — Main Model Training
+- [x] **T2.1** Complete 100-row QLoRA technical pilot; preserve it as a separate pipeline experiment, not the main model.
+- [ ] **T2.2** Create the main English QLoRA notebook using the prepared full training partition and qid-held-out validation partition.
+- [ ] **T2.3** Run QLoRA training on Colab T4; save resumable full checkpoints approximately every 100 micro-batch iterations, adapter, training arguments, and train/validation loss.
+- [ ] **T2.4** Confirm training completed and inspect loss/validation metrics for obvious failure, NaNs, or under-training.
+- [ ] **T2.5** Run a small English generation smoke test with the main adapter.
+- [ ] **T2.6** Test quantized local inference on RTX 3050; record VRAM, RAM, and latency, or document fallback constraints.
 
-**Output:** adapter, kurva loss, skrip inference, dan hasil uji perangkat lokal.
+**Deliverables:** main adapter, checkpoints, metrics, and a reproducible training notebook.
 
-## Fase 3 — Evaluasi Model
-- [ ] **T3.1** Buat evaluator kebocoran jawaban akhir dan gaya Socratic.
-- [ ] **T3.2** Uji prompt adversarial Indonesia, termasuk permintaan langsung dan upaya mengubah instruksi.
-- [ ] **T3.3** Nilai relevansi hint dan kefasihan Indonesia dengan rubrik manual pada sampel.
-- [ ] **T3.4** Bandingkan base vs fine-tuned pada set uji dan kondisi prompt yang sama.
-- [ ] **T3.5** Dokumentasikan metrik, kurva loss, analisis kegagalan, dan keterbatasan.
-- [ ] **T3.6** Lakukan smoke test Inggris sebagai uji fungsional saja; jangan klaim performa bilingual.
+## Phase 3 — Lightweight Model Evaluation
+- [ ] **T3.1** Compare base and fine-tuned outputs on a small paired set with identical English prompts and context.
+- [ ] **T3.2** Manually review relevance, English fluency, tutoring usefulness, repetition, and answer leakage.
+- [ ] **T3.3** Smoke-test direct-answer requests and instruction-override prompts.
+- [ ] **T3.4** Record sample size, examples of failure, source-data limitations, and evaluation caveats; make no broad safety or superiority claims.
 
-**Output:** tabel evaluasi dan analisis hasil.
+**Deliverable:** concise evaluation notes and side-by-side examples.
 
-## Fase 4 — Backend (FastAPI)
-- [ ] **T4.1** Buat skeleton FastAPI, CORS localhost, dan `GET /health` yang melaporkan model serta mode inference.
-- [ ] **T4.2** Implementasikan loader model saat startup dan inference adapter.
-- [ ] **T4.3** Implementasikan `GET /problems` dan `GET /problems/{id}` tanpa mengekspos jawaban/solusi.
-- [ ] **T4.4** Implementasikan `POST /chat` dengan konteks solusi tersembunyi, bahasa sesi, dan hint bertahap.
-- [ ] **T4.5** Terapkan penolakan sopan atas permintaan jawaban akhir dan pengalihan kembali ke soal.
-- [ ] **T4.6** Terapkan pemeriksaan bahasa sesi; jika bahasa pesan berbeda, minta siswa kembali ke bahasa sesi.
-- [ ] **T4.7** Implementasikan deteksi jawaban, progress heuristik, skor, filter kebocoran, regenerasi maksimal dua kali, dan fallback hint.
-- [ ] **T4.8** Tangani timeout/error, logging tanpa membocorkan solusi, dan tes endpoint.
+## Phase 4 — Backend (FastAPI)
+- [ ] **T4.1** Create FastAPI skeleton, localhost CORS, and `GET /health` with active model and inference mode.
+- [ ] **T4.2** Load the main adapter at startup and implement local inference.
+- [ ] **T4.3** Implement `GET /problems` and `GET /problems/{id}` without exposing answers or solutions.
+- [ ] **T4.4** Implement `POST /chat` with hidden solution context, English tutoring policy, and staged hints.
+- [ ] **T4.5** Refuse direct final-answer requests and redirect the student to a reasoning step.
+- [ ] **T4.6** Implement answer/progress heuristics, answer-leak checks, at most two retries, and safe English template fallback.
+- [ ] **T4.7** Handle timeouts/errors, avoid logging hidden solutions, and test endpoints.
 
-## Fase 5 — Frontend (React + Tailwind)
-- [ ] **T5.1** Siapkan routing, layout mobile-first, state sesi, localStorage, dan pilihan bahasa Indonesia/Inggris.
-- [ ] **T5.2** Bangun Beranda dan pemilihan tingkat kesulitan.
-- [ ] **T5.3** Bangun ruang tutor: soal, chat, hint (maksimum tiga), progress, loading/error, serta alur tiga soal.
-- [ ] **T5.4** Bangun ringkasan sesi: skor, hint, waktu, jumlah selesai, dan interpretasi yang diberi label heuristik.
-- [ ] **T5.5** Bangun halaman Tentang/Panduan dan status model/server.
-- [ ] **T5.6** Uji bahasa UI dan konsistensi bahasa tutor pada kedua mode.
-- [ ] **T5.7** Uji responsif pada 360px, tablet, dan desktop.
+## Phase 5 — Frontend (React + Tailwind)
+- [ ] **T5.1** Set up routing, mobile-first layout, session state, and `localStorage`; English-only UI.
+- [ ] **T5.2** Build home page and difficulty selection.
+- [ ] **T5.3** Build tutor workspace: problem, chat, up to three hints, progress, loading/error, and three-problem flow.
+- [ ] **T5.4** Build session summary: score, hints, duration, completed problems, and clearly labeled heuristic interpretation.
+- [ ] **T5.5** Build About/Guide and server/model status.
+- [ ] **T5.6** Test responsive layout at 360px, tablet, and desktop widths.
 
-## Fase 6 — Integrasi dan Penutup
-- [ ] **T6.1** Uji end-to-end sesi tiga soal untuk tiap tingkat kesulitan.
-- [ ] **T6.2** Uji kebocoran jawaban, permintaan adversarial, bahasa campuran, error server, dan fallback template.
-- [ ] **T6.3** Perbaiki bug dan tulis README berisi setup, cara menjalankan, kebutuhan perangkat, serta batasan.
-- [ ] **T6.4** Susun demo/laporan: tujuan, data, training, evaluasi, aplikasi, keterbatasan, dan future work.
-- [ ] **T6.5** (Opsional) Eksperimen model yang lebih besar sebagai future work.
+## Phase 6 — Integration and Delivery
+- [ ] **T6.1** Run an end-to-end three-problem session at each available difficulty.
+- [ ] **T6.2** Test final-answer leakage, instruction overrides, errors, and template fallback.
+- [ ] **T6.3** Fix issues and write README with setup, run instructions, hardware needs, and limitations.
+- [ ] **T6.4** Prepare demo/report covering data processing, training, evaluation, application, and limitations.
 
 ## Definition of Done
-- Pipeline menghasilkan adapter dan kurva loss yang dapat ditinjau.
-- Evaluasi base vs fine-tuned bahasa Indonesia terdokumentasi.
-- Satu sesi lokal tiga soal berjalan hingga ringkasan.
-- Tutor mengikuti bahasa sesi dan diuji menolak permintaan jawaban akhir.
-- Mode model atau fallback template terlihat jelas.
-- README dan materi demo tersedia.
+- English MathDial train data is prepared reproducibly with a qid-disjoint validation split and preprocessing report.
+- Main QLoRA adapter and train/validation loss artifacts are saved separately from pilot/Indonesian work.
+- Lightweight paired evaluation and limitations are documented.
+- Local app completes a three-problem session and clearly reports model/fallback mode.
+- README and demo materials are ready.
