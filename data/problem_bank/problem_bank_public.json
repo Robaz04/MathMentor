@@ -1,0 +1,362 @@
+[
+ {
+  "id": "p001",
+  "topic": "everyday",
+  "topic_name": "Everyday Math",
+  "difficulty": "Easy",
+  "n_steps": 2,
+  "problem": "A car is driving through a tunnel with many turns. After a while, the car must travel through a ring that requires a total of 4 right-hand turns. After the 1st turn, it travels 5 meters. After the 2nd turn, it travels 8 meters. After the 3rd turn, it travels a little further and at the 4th turn, it immediately exits the tunnel. If the car has driven a total of 23 meters around the ring, how far did it have to travel after the 3rd turn?"
+ },
+ {
+  "id": "p002",
+  "topic": "fractions_percent",
+  "topic_name": "Fractions & Percents",
+  "difficulty": "Easy",
+  "n_steps": 2,
+  "problem": "Savannah is wrapping presents for her friends and family for Christmas. She has bought 3 rolls of wrapping paper to wrap 12 gifts. If it takes 1 roll to wrap 3 gifts and 1 roll to wrap 5 other gifts, if there is no wrapping paper leftover after Savannah wraps the rest of the gifts, how many gifts did she wrap with the third roll of paper?"
+ },
+ {
+  "id": "p003",
+  "topic": "money",
+  "topic_name": "Money & Shopping",
+  "difficulty": "Easy",
+  "n_steps": 2,
+  "problem": "Daisy is a poodle puppy who loves to play with her dog toys. She often loses them in various ways, and her owner needs to replace them. On Monday, Daisy played with 5 dog toys. On Tuesday, Daisy had 3 dog toys left after losing some, and her owner went to the store and got her 3 more. On Wednesday, all of Daisy's old and new dog toys were missing, so her owner went to the store and bought her 5 more. If Daisy's owner found all the lost dog toys, including the new dog toys, how many dog toys would Daisy have now?"
+ },
+ {
+  "id": "p004",
+  "topic": "money",
+  "topic_name": "Money & Shopping",
+  "difficulty": "Easy",
+  "n_steps": 2,
+  "problem": "It takes 3 men an hour to complete a job. If they are hired to work on 5 such similar jobs by a company that pays each of them $10 per hour, calculate the total amount of money the three will earn when they complete the jobs?"
+ },
+ {
+  "id": "p005",
+  "topic": "everyday",
+  "topic_name": "Everyday Math",
+  "difficulty": "Easy",
+  "n_steps": 2,
+  "problem": "Alexis has four times as many mangoes as Dilan and Ashley combined. If Alexis has 60 mangoes, how many mangoes does all of them have combined?"
+ },
+ {
+  "id": "p006",
+  "topic": "everyday",
+  "topic_name": "Everyday Math",
+  "difficulty": "Easy",
+  "n_steps": 2,
+  "problem": "Sandra's dog gave birth to 7 puppies. Her vet gave her 105 portions of formula to give to the puppies for 5 days. How many times a day should Sandra feed the puppies?"
+ },
+ {
+  "id": "p007",
+  "topic": "fractions_percent",
+  "topic_name": "Fractions & Percents",
+  "difficulty": "Easy",
+  "n_steps": 2,
+  "problem": "A bottle of wine costs $20.00 today.  When new tariffs are imposed in 2 months, the price of wine will increase by 25%.  How much more expensive will 5 bottles of wine be in 2 months?"
+ },
+ {
+  "id": "p008",
+  "topic": "money",
+  "topic_name": "Money & Shopping",
+  "difficulty": "Easy",
+  "n_steps": 2,
+  "problem": "Greta worked 40 hours and was paid $12 per hour. Her friend Lisa earned $15 per hour at her job. How many hours would Lisa have to work to equal Greta's earnings for 40 hours?"
+ },
+ {
+  "id": "p009",
+  "topic": "money",
+  "topic_name": "Money & Shopping",
+  "difficulty": "Easy",
+  "n_steps": 3,
+  "problem": "Based on a 2008 study, children 6–11 years old spend 45 minutes each day watching television. How many hours do these children watch television in 2 weeks if they are allowed to watch television 4 days a week?"
+ },
+ {
+  "id": "p010",
+  "topic": "fractions_percent",
+  "topic_name": "Fractions & Percents",
+  "difficulty": "Easy",
+  "n_steps": 3,
+  "problem": "Sean has 4 dollars more than half as much money as Fritz. Rick has 3 times as much money as Sean. If Fritz has 40 dollars, how much money do Rick and Sean have?"
+ },
+ {
+  "id": "p011",
+  "topic": "fractions_percent",
+  "topic_name": "Fractions & Percents",
+  "difficulty": "Easy",
+  "n_steps": 3,
+  "problem": "In a Zoo, there are different animals. There are 5 giraffes and twice as many penguins. Penguins make up 20% of all the animals in the Zoo. How many elephants are there in the Zoo if they make up 4% of all the animals?"
+ },
+ {
+  "id": "p012",
+  "topic": "everyday",
+  "topic_name": "Everyday Math",
+  "difficulty": "Easy",
+  "n_steps": 3,
+  "problem": "Isabella is twice as old as Antonio.  In 18 months, she will be 10 years old.  How many months old is Antonio?"
+ },
+ {
+  "id": "p013",
+  "topic": "money",
+  "topic_name": "Money & Shopping",
+  "difficulty": "Easy",
+  "n_steps": 3,
+  "problem": "Samantha bought a crate of 30 eggs for $5. If she decides to sell each egg for 20 cents, how many eggs will she have left by the time she recovers her capital from the sales?"
+ },
+ {
+  "id": "p014",
+  "topic": "everyday",
+  "topic_name": "Everyday Math",
+  "difficulty": "Easy",
+  "n_steps": 3,
+  "problem": "In 2 years, Maxwell will be twice his sister's age. If his sister is now 2, how old is Maxwell now?"
+ },
+ {
+  "id": "p015",
+  "topic": "money",
+  "topic_name": "Money & Shopping",
+  "difficulty": "Easy",
+  "n_steps": 3,
+  "problem": "Hillary always buys the Wednesday, Thursday and Friday editions of the local newspaper for $0.50 each.  On Sunday, she spends $2.00 to get that copy.  How much does she spend on the newspaper over 8 weeks?"
+ },
+ {
+  "id": "p016",
+  "topic": "everyday",
+  "topic_name": "Everyday Math",
+  "difficulty": "Medium",
+  "n_steps": 3,
+  "problem": "Ittymangnark and Kingnook are an Eskimo couple living in the most northern region of the Alaskan wilderness.  Together, they live with their child, Oomyapeck.  Every day Ittymangnark catches enough fish for the three of them to eat for the day and they split the fish equally between the three of them.  But after they have split the fish, they give Oomyapeck all of the eyes, who gives two of the eyes to his dog and eats the rest himself.  How many fish will each of them be given to eat if Oomyapeck eats 22 eyes in a day?"
+ },
+ {
+  "id": "p017",
+  "topic": "everyday",
+  "topic_name": "Everyday Math",
+  "difficulty": "Medium",
+  "n_steps": 3,
+  "problem": "Casey wants to decorate  her toenails and fingernails. First, she wants to do a base coat on each nail, then a coat of paint and finally a coat of glitter on every nail. It takes 20 minutes to apply each coat and 20 minutes for each coat to dry before applying the next one. Assuming Casey's nails will be done when all coats have been applied and dried,  how many minutes will it take her to finish decorating her fingernails and toenails?"
+ },
+ {
+  "id": "p018",
+  "topic": "fractions_percent",
+  "topic_name": "Fractions & Percents",
+  "difficulty": "Medium",
+  "n_steps": 3,
+  "problem": "Rhett has been late on two of his monthly rent payments, but his landlord does not charge late fees and so he will be able to pay their total cost with 3/5 of his next month's salary after taxes. If he is currently paid $5000 per month and has to pay 10% tax, calculate his rent expense per month?"
+ },
+ {
+  "id": "p019",
+  "topic": "everyday",
+  "topic_name": "Everyday Math",
+  "difficulty": "Medium",
+  "n_steps": 3,
+  "problem": "Kevin has a shoebox filled with toads.  Every day, Kevin feeds each toad 3 worms.  It takes Kevin 15 minutes to find each worm.  If it takes Kevin 6 hours to find enough worms to feed all of his toads, how many toads does Kevin have in his shoebox?"
+ },
+ {
+  "id": "p020",
+  "topic": "everyday",
+  "topic_name": "Everyday Math",
+  "difficulty": "Medium",
+  "n_steps": 3,
+  "problem": "There are 3 workers producing chairs in a furniture factory. Each of them produces 4 chairs an hour. As a group, they produce an additional chair every 6 hours. In total, how many chairs have been produced after 6 hours?"
+ },
+ {
+  "id": "p021",
+  "topic": "fractions_percent",
+  "topic_name": "Fractions & Percents",
+  "difficulty": "Medium",
+  "n_steps": 3,
+  "problem": "A bird is building a nest from twigs. The bird has put twelve twigs together already to make a circle. For each twig it placed into the circle, it wants to weave in six more twigs to fill out the nest. It knows a tree that has dropped a third of the twigs it needs. How many twigs will the bird still need to find to finish its nest?"
+ },
+ {
+  "id": "p022",
+  "topic": "fractions_percent",
+  "topic_name": "Fractions & Percents",
+  "difficulty": "Medium",
+  "n_steps": 3,
+  "problem": "Mabel is counting sharks in the ocean. She knows that of the fish that she sees, 25% will be sharks and 75% will be another type of fish. On day one she counts 15 fish. On day 2 she counts three times as many. How many sharks did she count over those two days?"
+ },
+ {
+  "id": "p023",
+  "topic": "fractions_percent",
+  "topic_name": "Fractions & Percents",
+  "difficulty": "Medium",
+  "n_steps": 3,
+  "problem": "Fatima has a piece of cloth that is 100 square inches big. She has decided to cut the cloth in half. She plans on keeping half and donating the other half. If she does this 2 times, then how much cloth will she have donated?"
+ },
+ {
+  "id": "p024",
+  "topic": "money",
+  "topic_name": "Money & Shopping",
+  "difficulty": "Medium",
+  "n_steps": 3,
+  "problem": "Caitlin makes bracelets to sell at the farmer’s market every weekend. Each bracelet takes twice as many small beads as it does large beads. If each bracelet uses 12 large beads, and Caitlin has 528 beads with equal amounts of large and small beads, how many bracelets can she make for this weekend?"
+ },
+ {
+  "id": "p025",
+  "topic": "everyday",
+  "topic_name": "Everyday Math",
+  "difficulty": "Medium",
+  "n_steps": 3,
+  "problem": "Seven parrots and some crows are perched on a tree branch. There was a noise and the same number of parrots and crows flew away. If only 2 parrots and 1 crow are left on the tree branch now, how many birds were perched on the branch to begin with?"
+ },
+ {
+  "id": "p026",
+  "topic": "fractions_percent",
+  "topic_name": "Fractions & Percents",
+  "difficulty": "Medium",
+  "n_steps": 3,
+  "problem": "Four cats live in the old grey house at the end of the road.  Their names are Puffy, Scruffy, Buffy, and Juniper.  Puffy has three times more whiskers than Juniper, but half as many as Scruffy.  Buffy has the same number of whiskers as the average number of whiskers on the three other cats.  If Juniper has 12 whiskers. how many whiskers does Buffy have?"
+ },
+ {
+  "id": "p027",
+  "topic": "money",
+  "topic_name": "Money & Shopping",
+  "difficulty": "Medium",
+  "n_steps": 4,
+  "problem": "Carmen needs $7 more to have twice the amount of money that Jethro has. Meanwhile, Patricia has $60, which is 3 times as much as Jethro. What is the sum of all their money?"
+ },
+ {
+  "id": "p028",
+  "topic": "money",
+  "topic_name": "Money & Shopping",
+  "difficulty": "Medium",
+  "n_steps": 4,
+  "problem": "Matt can make a batch of a dozen cookies using 2 pounds of flour.  He uses 4 bags of flour each weighing 5 pounds.  If Jim eats 15 cookies how many cookies are left?"
+ },
+ {
+  "id": "p029",
+  "topic": "fractions_percent",
+  "topic_name": "Fractions & Percents",
+  "difficulty": "Medium",
+  "n_steps": 4,
+  "problem": "Buffy and Oz went to dinner.  They shared an appetizer that cost $9.00.  Each of their entrees was $20.00 and they shared a dessert that was $11.00.  If they left a 30% tip, what was the entire price of the meal?"
+ },
+ {
+  "id": "p030",
+  "topic": "money",
+  "topic_name": "Money & Shopping",
+  "difficulty": "Medium",
+  "n_steps": 4,
+  "problem": "The bagels cost $2.25 each, or a dozen for $24. How much is saved, per bagel, in cents, by buying a dozen at a time?"
+ },
+ {
+  "id": "p031",
+  "topic": "money",
+  "topic_name": "Money & Shopping",
+  "difficulty": "Hard",
+  "n_steps": 4,
+  "problem": "Miss Grayson's class raised $50 for their field trip. Aside from that, each of her students contributed $5 each. There are 20 students in her class, and the cost of the trip is $7 for each student. After all the field trip costs were paid, how much is left in Miss Grayson's class fund?"
+ },
+ {
+  "id": "p032",
+  "topic": "everyday",
+  "topic_name": "Everyday Math",
+  "difficulty": "Hard",
+  "n_steps": 4,
+  "problem": "John gets lost on his way home.  His normal trip is 150 miles and would take him 3 hours.  He ends up driving 50 miles out of the way and has to get back on track.  How long did the trip take if he kept the same speed?"
+ },
+ {
+  "id": "p033",
+  "topic": "fractions_percent",
+  "topic_name": "Fractions & Percents",
+  "difficulty": "Hard",
+  "n_steps": 4,
+  "problem": "Nancy wanted to make peanut butter cookies for a family gathering, but her cousin is allergic to peanuts. She decided to make almond butter cookies instead. A jar of almond butter costs three times the amount that a jar of peanut butter does. It takes half a jar to make a batch of cookies. A jar of peanut butter costs $3. How many dollars more does it cost per batch to make almond butter cookies instead of peanut butter cookies?"
+ },
+ {
+  "id": "p034",
+  "topic": "money",
+  "topic_name": "Money & Shopping",
+  "difficulty": "Hard",
+  "n_steps": 4,
+  "problem": "A bear is hunting for her cubs and herself. She needs 210 pounds of meat in a week. Each cub needs 35 pounds a week and she has 4 cubs. She hunts rabbits, which are five pounds each. If she hunts daily, how many rabbits does she need to catch each day?"
+ },
+ {
+  "id": "p035",
+  "topic": "fractions_percent",
+  "topic_name": "Fractions & Percents",
+  "difficulty": "Hard",
+  "n_steps": 4,
+  "problem": "John is budgeting for his marriage. The venue cost $10,000. It cost $500 for each guest, and John wants 50 guests while his wife wants 60% more than that. How much would the wedding cost if John's wife gets her way?"
+ },
+ {
+  "id": "p036",
+  "topic": "everyday",
+  "topic_name": "Everyday Math",
+  "difficulty": "Hard",
+  "n_steps": 4,
+  "problem": "Amber is baking cakes for her party. She has invited 8 friends and each one will want two slices of cake. Each cake makes 6 slices. If she bakes 4 cakes, how many slices will be left over at the end if she eats three herself?"
+ },
+ {
+  "id": "p037",
+  "topic": "everyday",
+  "topic_name": "Everyday Math",
+  "difficulty": "Hard",
+  "n_steps": 4,
+  "problem": "In a spelling contest held in her school, Drew got 20 questions correct, winning her the competition. She got six questions wrong, and her competitor Carla got 14 questions correct, and twice as many questions wrong as the number of questions Drew got wrong. If each competitor was asked a different question, how many questions were asked in the competition?"
+ },
+ {
+  "id": "p038",
+  "topic": "fractions_percent",
+  "topic_name": "Fractions & Percents",
+  "difficulty": "Hard",
+  "n_steps": 4,
+  "problem": "The minimum age required to be employed at a company is 25 years. Dara aspires to work for the company and will be half the age of Jane in six years. If Jane is currently working for the company and is 28 years old, how long is it before Dara reaches the minimum age required by the company to be employed?"
+ },
+ {
+  "id": "p039",
+  "topic": "everyday",
+  "topic_name": "Everyday Math",
+  "difficulty": "Hard",
+  "n_steps": 4,
+  "problem": "Jess and her family play Jenga, a game made up of 54 stacked blocks in which each player removes one block in turns until the stack falls. The 5 players, including Jess, play 5 rounds in which each player removes one block. In the sixth round, Jess's father goes first. He removes a block, causing the tower to almost fall. Next, Jess tries to remove another block knocking down the tower. How many blocks did the tower have before Jess's turn?"
+ },
+ {
+  "id": "p040",
+  "topic": "fractions_percent",
+  "topic_name": "Fractions & Percents",
+  "difficulty": "Hard",
+  "n_steps": 4,
+  "problem": "James is trying to decide which trail is faster to hike. One trail is 20 miles and mostly downhill, so James can cover it at 5 miles per hour. The other trail is 12 miles, but it's mostly uphill, so James will only be able to cover 3 miles per hour and will have to take an hour break halfway through. How many hours faster is the fastest hike?"
+ },
+ {
+  "id": "p041",
+  "topic": "money",
+  "topic_name": "Money & Shopping",
+  "difficulty": "Hard",
+  "n_steps": 4,
+  "problem": "If eight movie tickets cost 2 times as much as one football game ticket, and each movie ticket is sold at $30, calculate the total amount of money Chandler will pay if he buys eight movie tickets and five football game tickets."
+ },
+ {
+  "id": "p042",
+  "topic": "money",
+  "topic_name": "Money & Shopping",
+  "difficulty": "Hard",
+  "n_steps": 4,
+  "problem": "Lori owns a carsharing company. There are three red cars and two white cars available to rent. Renting the white car costs $2 for every minute and the red car $3 for every minute. All cars were rented for 3 hours. How much money did Lori earn?"
+ },
+ {
+  "id": "p043",
+  "topic": "money",
+  "topic_name": "Money & Shopping",
+  "difficulty": "Hard",
+  "n_steps": 4,
+  "problem": "It’s Meghan’s turn to pick up her team's coffee order.  She needs 2 drip coffees that are $2.25 each and one double shot espresso that’s $3.50.  She needs 2 lattes that are $4.00 and needs to add vanilla syrup to one of those for an additional $0.50.  She also needs 2 cold brew coffees that are $2.50 each and 1 cappuccino for $3.50.  How much is the coffee order?"
+ },
+ {
+  "id": "p044",
+  "topic": "fractions_percent",
+  "topic_name": "Fractions & Percents",
+  "difficulty": "Hard",
+  "n_steps": 4,
+  "problem": "Lisa bought a new iPhone for $1000. She bought a phone contract that costs $200/month, a case that costs 20% of the cost of the phone, and headphones that cost half as much as the case. How much will Lisa spend on her phone in the first year?"
+ },
+ {
+  "id": "p045",
+  "topic": "everyday",
+  "topic_name": "Everyday Math",
+  "difficulty": "Hard",
+  "n_steps": 4,
+  "problem": "Michelle uses 40 beads in making a necklace. She uses 5 blue beads and 2 times as many red beads as blue beads. Then she uses the same number of white beads as the blue and red beads combined. If the rest of the beads she uses are silver, how many silver beads does she use?"
+ }
+]
