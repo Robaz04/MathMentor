@@ -1,0 +1,18 @@
+{
+  "input": "data\\raw\\train.jsonl",
+  "source_rows": 2262,
+  "source_unique_qids": 1035,
+  "source_duplicate_qid_rows": 1227,
+  "source_rows_answer_leak_heuristic_flagged": 540,
+  "source_rows_without_training_examples": 0,
+  "validation_fraction_requested": 0.1,
+  "train_qid_count": 931,
+  "validation_qid_count": 104,
+  "train_source_row_count": 2042,
+  "validation_source_row_count": 220,
+  "train_supervised_examples": 11186,
+  "validation_supervised_examples": 1246,
+  "train_validation_qid_overlap": [],
+  "issue_counts": {},
+  "policy": "Retain all source rows; flags are metadata, not filters. Rows with no parseable supervised target are reported and yield no training example."
+}
