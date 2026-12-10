@@ -1,0 +1,17 @@
+# FastAPI and server
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+pydantic==2.10.3
+pydantic-settings==2.6.1
+python-multipart==0.0.20
+
+# ML and inference
+torch==2.5.1
+transformers==4.46.3
+peft==0.13.2
+accelerate==1.1.1
+bitsandbytes==0.44.1
+sentencepiece==0.2.0
+
+# Utilities
+python-dotenv==1.0.1
