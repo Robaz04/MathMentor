@@ -1,0 +1,31 @@
+/*
+ * Design tokens — PRD_Frontend bagian 3.1.
+ * Ubah warna HANYA di sini. Semua komponen memakai token ini lewat
+ * kelas Tailwind (bg-surface, text-ink, dll. — lihat index.css).
+ */
+:root {
+  --bg-base: #0b1220;
+  --bg-surface: #111a2e;
+  --bg-elevated: #172238;
+  --border: #24324d;
+
+  --text: #e6edf7;
+  --text-2: #9fb0cc;
+  --text-muted: #6b7c99;
+
+  --primary: #4f8cff;
+  --primary-hover: #6aa0ff;
+  --primary-pressed: #3a74e6;
+  --on-primary: #0b1220;
+
+  --accent: #38d0f0;
+  --bubble-student: #1e3a6e;
+
+  --success: #3ddc97;
+  --warning: #ffb547;
+  --danger: #ff6b6b;
+
+  --header-h: 3.5rem;
+
+  color-scheme: dark;
+}

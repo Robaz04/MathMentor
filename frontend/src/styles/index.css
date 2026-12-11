@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/*
+ * Menghubungkan token CSS ke Tailwind v4.
+ * Hasilnya kelas seperti: bg-base, bg-surface, bg-elevated, border-line,
+ * text-ink, text-ink-2, text-muted, bg-primary, text-accent, bg-bubble-student, dst.
+ */
+@theme inline {
+  --color-base: var(--bg-base);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-line: var(--border);
+  --color-ink: var(--text);
+  --color-ink-2: var(--text-2);
+  --color-muted: var(--text-muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-pressed: var(--primary-pressed);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-bubble-student: var(--bubble-student);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
+
+  /* Skala tipografi (PRD 3.2): text-h1, text-h2, text-h3, text-body, text-small */
+  --text-h1: 28px;
+  --text-h1--line-height: 36px;
+  --text-h2: 22px;
+  --text-h2--line-height: 30px;
+  --text-h3: 18px;
+  --text-h3--line-height: 26px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-small: 14px;
+  --text-small--line-height: 20px;
+}
+
+@layer base {
+  html {
+    background: var(--bg-base);
+    color: var(--text);
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 24px;
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Ring fokus 2px primary-hover, offset 2px (PRD 3.3) */
+  :focus-visible {
+    outline: 2px solid var(--primary-hover);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+/* Utilitas layout yang memakai calc()/env() */
+.mm-header-h { height: var(--header-h); }
+.mm-learn-h { height: calc(100dvh - var(--header-h) - var(--banner-h, 0px)); }
+.mm-safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+
+@keyframes mm-dot {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-3px); }
+}
+.mm-dot { animation: mm-dot 1.2s infinite ease-in-out; }
+.mm-dot:nth-child(2) { animation-delay: 0.15s; }
+.mm-dot:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes mm-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+.mm-skeleton { animation: mm-pulse 1.4s ease-in-out infinite; }
+
+@keyframes mm-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.mm-in { animation: mm-in 180ms ease-out; }
+
+/* Hormati prefers-reduced-motion (PRD 3.3) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
