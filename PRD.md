@@ -76,7 +76,7 @@ The project demonstrates an applied ML system. It does not claim improved studen
 - Responsive layout: problem, progress, and chat; split-screen on desktop and stacked on mobile.
 - Provide up to three staged hints per problem. Hints must not intentionally reveal the final answer.
 - Keep tutor messages in English. An out-of-language message may receive a short English reminder to use English.
-- Politely refuse direct requests for the final answer or attempts to override tutoring instructions, then redirect to the current reasoning step.
+- Do not reveal the final answer in chat. Offer an explicit **View solution** action after a graded attempt, correct or incorrect. Show the bank's worked solution without changing the score or marking an incorrect attempt correct.
 - Determine answer correctness and progress with MVP rule-based checks where feasible.
 - Show loading, friendly errors, and retry controls.
 - Move to the next problem or show the summary after the third problem.
@@ -132,7 +132,7 @@ The backend is stateless. Correct answers and solution keys must never be sent t
 - `GET /problems/{id}` → problem details without answer or solution.
 - `POST /chat` accepts `problem_id`, `messages`, `hints_used`, and `hint_requested`.
 - Chat response includes `reply`, `is_correct`, `progress`, and `hints_used`.
-- Backend builds the prompt from the hidden solution context, English tutor policy, and hint stage.
+- Backend builds the prompt from the public problem, English tutor policy, relevant conversation, checked step observations, and hint stage. Final answer and worked solution stay out of the model prompt.
 - Leakage protection: tutor instructions, answer-aware output checks where feasible, at most two regeneration attempts, then a safe English template hint.
 - Language consistency checks are heuristic; all fallback and error messages remain in English.
 

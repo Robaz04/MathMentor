@@ -1,121 +1,45 @@
-# MathMentor Backend
+# MathMentor API lokal
 
-FastAPI backend for the MathMentor intelligent tutoring system.
+FastAPI menyajikan soal, memproses chat, dan memanggil inferensi Colab. Laptop tidak perlu CUDA, checkpoint, atau PyTorch. Lihat [setup lengkap](../README.md#jalankan) dan [panduan Colab](../colab/README.md).
 
-## Setup
+Dari `backend/`, pasang `python -m pip install -r requirements.txt`, salin `.env.example` menjadi `.env`, lalu jalankan `python -m uvicorn app.main:app --host 127.0.0.1 --port 8000`. Gunakan virtual environment Python 3.11+.
 
-### Prerequisites
-- Python 3.10+
-- CUDA-capable GPU (recommended) or CPU
-- Trained model adapter at `../models/qlora_main_en_v1/epoch1_keep`
-- Problem bank at `../data/problem_bank/problem_bank.json`
+| Env | Arti |
+| --- | --- |
+| `INFERENCE_URL` | Origin HTTPS Cloudflare tanpa `/generate`. HTTP hanya di loopback untuk uji lokal. |
+| `INFERENCE_TOKEN` | Token yang sama dengan Colab. Tidak dikirim ke browser. |
+| `INFERENCE_TIMEOUT_SECONDS` | Default 45 detik, maksimum 55 agar di bawah batas UI 60 detik. |
+| `CORS_ORIGINS` | Array JSON origin frontend yang diizinkan; default localhost dan 127.0.0.1 port 5173. |
+| `PROBLEM_BANK_PATH` | Default `../data/problem_bank/problem_bank.json`, relatif ke folder `backend/`, atau gunakan path absolut. |
 
-### Installation
+Ubah `INFERENCE_URL` dan restart FastAPI setelah tunnel dibuat ulang. Ganti token bila bocor. Jangan commit `.env`.
 
-1. Create virtual environment:
-```bash
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+## Kontrak browser
+
+Swagger lokal: `http://localhost:8000/docs`.
+
+- `GET /health`: status proses, jumlah soal, `loaded`, `adapter_loaded`, `model_mode` dan diagnostik ringkas. API dan bank soal tetap bisa hidup saat Colab mati.
+- `GET /problems?topic=&difficulty=`: `{problems, count}`. `GET /problems/{id}`: satu soal. Keduanya hanya mengembalikan field publik.
+- `POST /chat`: `{problem_id, messages: [{role, content}], hints_used, hint_requested}`. Role `student` atau `tutor`. Respons berisi `reply`, `is_correct`, `progress`, `hints_used`, `source`, `flags`, `attempt_status`, dan `solution_ticket` (hanya untuk jawaban yang dinilai benar atau salah). Permintaan hint bukan pesan siswa. Bila inferensi dibutuhkan tetapi tidak tersedia, respons `503`. Jika keluaran model gagal validasi, backend mencoba maksimal satu regenerasi sebelum mengirim fallback yang ditandai `source: template` dan `unsafe_model_reply`; `regenerated` menandai regenerasi yang berhasil.
+- `POST /problems/{id}/solution` dengan `{ticket}` mengembalikan `{answer, steps}` dari bank soal, terpisah dari skor. Tiket hanya berlaku untuk soal terkait, kedaluwarsa setelah delapan jam atau saat proses FastAPI dimulai ulang. Gunakan satu worker untuk setup lokal ini.
+
+Smoke test dari terminal PowerShell terpisah saat FastAPI sudah jalan:
+
+```powershell
+Invoke-RestMethod http://localhost:8000/health
+$p = (Invoke-RestMethod http://localhost:8000/problems).problems[0]
+$body = @{
+  problem_id = $p.id
+  messages = @(
+    @{role = 'tutor'; content = $p.opener},
+    @{role = 'student'; content = 'I will list the quantities first.'}
+  )
+  hints_used = 0
+  hint_requested = $false
+} | ConvertTo-Json -Depth 5
+Invoke-RestMethod http://localhost:8000/chat -Method Post -ContentType 'application/json' -Body $body
 ```
 
-2. Install dependencies:
-```bash
-pip install -r requirements.txt
-```
+Cek `loaded: true`, `adapter_loaded: true`, dan balasan chat. `source: template` bisa sah; untuk menguji jalur model, cari giliran dengan `source: model` atau jalankan smoke test Colab.
 
-3. Configure environment (optional):
-```bash
-cp .env.example .env
-# Edit .env if needed
-```
-
-## Running the Server
-
-### Development mode:
-```bash
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-### Production mode:
-```bash
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
-```
-
-The API will be available at:
-- API: http://localhost:8000
-- Interactive docs: http://localhost:8000/docs
-- ReDoc: http://localhost:8000/redoc
-
-## API Endpoints
-
-### Health Check
-- `GET /health` - Check server and model status
-
-### Problems
-- `GET /problems?difficulty={Easy|Medium|Hard}` - Get list of problems
-- `GET /problems/{problem_id}` - Get specific problem
-
-### Chat
-- `POST /chat` - Send tutoring chat message
-
-## Project Structure
-
-```
-backend/
-├── app/
-│   ├── __init__.py
-│   ├── main.py           # FastAPI app and startup
-│   ├── config.py         # Settings and configuration
-│   ├── inference.py      # Model loading and generation
-│   ├── models.py         # Pydantic schemas
-│   └── routes/
-│       ├── __init__.py
-│       ├── health.py     # Health endpoint
-│       ├── problems.py   # Problem bank endpoints
-│       └── chat.py       # Tutoring chat endpoint
-├── requirements.txt
-├── .env.example
-└── README.md
-```
-
-## Configuration
-
-Key settings in `config.py`:
-
-- `BASE_MODEL_NAME`: Hugging Face model identifier
-- `ADAPTER_PATH`: Path to fine-tuned adapter
-- `USE_4BIT`: Enable 4-bit quantization
-- `MAX_NEW_TOKENS`: Maximum tokens to generate
-- `TEMPERATURE`: Sampling temperature
-- `PROBLEM_BANK_PATH`: Path to problem bank JSON
-
-## Model Inference Modes
-
-1. **fine-tuned**: Using base model + adapter (preferred)
-2. **base**: Using base model only (if adapter not found)
-3. **template-fallback**: Safe template responses (if model fails to load)
-
-Check current mode via `GET /health`.
-
-## Security Notes
-
-- Problem answers and solutions are never sent to the frontend
-- All tutoring logic and answer checking happens server-side
-- CORS is configured for localhost:5173 (React dev server)
-
-## Troubleshooting
-
-### CUDA Out of Memory
-- Enable 4-bit quantization: `USE_4BIT=true`
-- Reduce `MAX_NEW_TOKENS`
-- Use CPU: `DEVICE=cpu`
-
-### Model Not Loading
-- Check adapter path exists
-- Verify base model can be downloaded from Hugging Face
-- Check logs for specific errors
-
-### Slow Inference
-- Ensure CUDA is available and enabled
-- Use GPU with sufficient VRAM (8GB+ recommended)
-- Reduce MAX_NEW_TOKENS if needed
+Dari `backend/`, jalankan `python -m unittest discover -s tests` untuk cek kontrak chat dan `python inference_check.py` untuk cek HTTP, autentikasi, dan batas URL memakai server tiruan di loopback.

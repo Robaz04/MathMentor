@@ -5,7 +5,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
-from .inference import model_inference
 from .routes import health, problems, chat
 
 # Configure logging
@@ -25,10 +24,6 @@ async def lifespan(app: FastAPI):
     # Load problem bank
     problems.load_problem_bank()
     
-    # Load model
-    logger.info("Loading model and adapter...")
-    model_inference.load_model()
-    
     yield
     
     # Shutdown
@@ -47,9 +42,8 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 # Include routers

@@ -1,160 +1,94 @@
-"""Model loading and inference logic"""
-import torch
-import logging
-from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
-from peft import PeftModel
-from typing import Optional
-from .config import settings, ADAPTER_PATH
+"""Local backend's authenticated HTTP client for Colab inference."""
+import asyncio
+import json
+from http.client import HTTPException
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-logger = logging.getLogger(__name__)
+from .config import settings
 
 
-class ModelInference:
-    """Handles model loading and text generation"""
-    
-    def __init__(self):
-        self.model = None
-        self.tokenizer = None
-        self.inference_mode = "uninitialized"
-        self.device = "cpu"
-        
-    def load_model(self):
-        """Load base model and adapter"""
+class InferenceUnavailable(Exception):
+    pass
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None  # Never forward credentials to a different URL.
+
+
+class RemoteInference:
+    def _request(self, path: str, timeout: float, body: dict | None) -> dict:
+        base = settings.INFERENCE_URL.rstrip("/")
+        token = settings.INFERENCE_TOKEN.get_secret_value()
+        if not base or not token:
+            raise InferenceUnavailable("Set INFERENCE_URL and INFERENCE_TOKEN in backend/.env.")
         try:
-            logger.info(f"Loading model: {settings.BASE_MODEL_NAME}")
-            
-            # Check CUDA availability
-            if torch.cuda.is_available() and settings.DEVICE == "cuda":
-                self.device = "cuda"
-                logger.info(f"CUDA available. Device: {torch.cuda.get_device_name(0)}")
-            else:
-                self.device = "cpu"
-                logger.warning("CUDA not available. Using CPU.")
-            
-            # Load tokenizer
-            self.tokenizer = AutoTokenizer.from_pretrained(
-                settings.BASE_MODEL_NAME,
-                trust_remote_code=True
+            url = urlsplit(base)
+            if (
+                not url.hostname or url.username or url.password or url.query or url.fragment
+                or url.path or not (
+                    url.scheme == "https"
+                    or (url.scheme == "http" and url.hostname in {"localhost", "127.0.0.1", "::1"})
+                )
+            ):
+                raise ValueError("Not an inference origin")
+            request = Request(
+                base + path,
+                data=json.dumps(body).encode("utf-8") if body is not None else None,
+                headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
             )
-            
-            # Ensure pad token is set
-            if self.tokenizer.pad_token is None:
-                self.tokenizer.pad_token = self.tokenizer.eos_token
-            
-            # Configure quantization if using 4-bit
-            if settings.USE_4BIT and self.device == "cuda":
-                logger.info("Loading model with 4-bit quantization")
-                bnb_config = BitsAndBytesConfig(
-                    load_in_4bit=True,
-                    bnb_4bit_quant_type="nf4",
-                    bnb_4bit_compute_dtype=torch.float16,
-                    bnb_4bit_use_double_quant=True,
-                )
-                
-                # Load base model
-                base_model = AutoModelForCausalLM.from_pretrained(
-                    settings.BASE_MODEL_NAME,
-                    quantization_config=bnb_config,
-                    device_map="auto",
-                    trust_remote_code=True,
-                )
-            else:
-                logger.info("Loading model in full precision")
-                base_model = AutoModelForCausalLM.from_pretrained(
-                    settings.BASE_MODEL_NAME,
-                    torch_dtype=torch.float16 if self.device == "cuda" else torch.float32,
-                    device_map="auto" if self.device == "cuda" else None,
-                    trust_remote_code=True,
-                )
-                if self.device == "cpu":
-                    base_model = base_model.to(self.device)
-            
-            # Try to load adapter
-            if ADAPTER_PATH.exists():
-                logger.info(f"Loading adapter from: {ADAPTER_PATH}")
-                self.model = PeftModel.from_pretrained(base_model, str(ADAPTER_PATH))
-                self.inference_mode = "fine-tuned"
-                logger.info("Fine-tuned adapter loaded successfully")
-            else:
-                logger.warning(f"Adapter not found at {ADAPTER_PATH}. Using base model.")
-                self.model = base_model
-                self.inference_mode = "base"
-            
-            # Set to evaluation mode
-            self.model.eval()
-            
-            logger.info(f"Model loaded successfully. Mode: {self.inference_mode}")
-            return True
-            
-        except Exception as e:
-            logger.error(f"Failed to load model: {str(e)}")
-            self.inference_mode = "template-fallback"
-            return False
-    
-    def generate_response(
-        self,
-        prompt: str,
-        max_new_tokens: Optional[int] = None,
-        temperature: Optional[float] = None,
-        top_p: Optional[float] = None,
-    ) -> str:
-        """Generate response from model"""
-        
-        if self.inference_mode == "template-fallback":
-            return self._template_fallback()
-        
+            with build_opener(_NoRedirect).open(request, timeout=timeout) as response:
+                raw = response.read(32769)
+            if len(raw) > 32768:
+                raise ValueError("Response too large")
+            result = json.loads(raw)
+            if not isinstance(result, dict):
+                raise ValueError("Expected JSON object")
+            return result
+        except HTTPError as error:
+            error.close()
+            if error.code in (401, 403):
+                raise InferenceUnavailable("Inference authentication failed. Check INFERENCE_TOKEN.") from None
+            if error.code in (429, 503):
+                raise InferenceUnavailable("The remote tutor is busy or not ready. Try again.") from None
+            raise InferenceUnavailable("Inference service unavailable. Check the Colab tunnel.") from None
+        except TimeoutError:
+            raise InferenceUnavailable("The remote tutor timed out.") from None
+        except (URLError, OSError, ValueError, RecursionError, HTTPException):
+            raise InferenceUnavailable("Could not reach inference. Check the Colab tunnel and URL.") from None
+
+    async def _call(self, path: str, timeout: float, body: dict | None = None) -> dict:
         try:
-            # Use defaults from settings if not provided
-            max_new_tokens = max_new_tokens or settings.MAX_NEW_TOKENS
-            temperature = temperature or settings.TEMPERATURE
-            top_p = top_p or settings.TOP_P
-            
-            # Tokenize input
-            inputs = self.tokenizer(
-                prompt,
-                return_tensors="pt",
-                truncation=True,
-                max_length=2048
+            return await asyncio.wait_for(asyncio.to_thread(self._request, path, timeout, body), timeout)
+        except asyncio.TimeoutError:
+            raise InferenceUnavailable("The remote tutor timed out.") from None
+
+    async def health(self) -> dict:
+        try:
+            data = await self._call("/health", 4)
+            loaded = (
+                data.get("loaded") is True and data.get("adapter_loaded") is True
+                and data.get("model_mode") == "fine-tuned" and data.get("model") == settings.BASE_MODEL_NAME
             )
-            inputs = {k: v.to(self.device) for k, v in inputs.items()}
-            
-            # Generate
-            with torch.no_grad():
-                outputs = self.model.generate(
-                    **inputs,
-                    max_new_tokens=max_new_tokens,
-                    temperature=temperature,
-                    top_p=top_p,
-                    do_sample=True,
-                    pad_token_id=self.tokenizer.pad_token_id,
-                    eos_token_id=self.tokenizer.eos_token_id,
-                )
-            
-            # Decode only the generated part
-            generated_tokens = outputs[0][inputs['input_ids'].shape[1]:]
-            response = self.tokenizer.decode(generated_tokens, skip_special_tokens=True)
-            
-            return response.strip()
-            
-        except Exception as e:
-            logger.error(f"Generation failed: {str(e)}")
-            return self._template_fallback()
-    
-    def _template_fallback(self) -> str:
-        """Safe template fallback when model is unavailable"""
-        return (
-            "I'm here to help you work through this problem step by step. "
-            "Can you tell me what you've tried so far or what part seems challenging?"
-        )
-    
-    def is_loaded(self) -> bool:
-        """Check if model is loaded"""
-        return self.model is not None and self.tokenizer is not None
-    
-    def get_inference_mode(self) -> str:
-        """Get current inference mode"""
-        return self.inference_mode
+            return {
+                "loaded": loaded, "model": settings.BASE_MODEL_NAME,
+                "model_mode": "fine-tuned" if loaded else "unavailable", "adapter_loaded": loaded,
+                "error": None if loaded else "The expected fine-tuned adapter is not loaded in Colab.",
+            }
+        except InferenceUnavailable as error:
+            return {
+                "loaded": False, "model": settings.BASE_MODEL_NAME,
+                "model_mode": "unavailable", "adapter_loaded": False, "error": str(error),
+            }
+
+    async def generate_response(self, prompt: str) -> str:
+        data = await self._call("/generate", settings.INFERENCE_TIMEOUT_SECONDS, {"prompt": prompt})
+        text = data.get("text")
+        if not isinstance(text, str) or not text.strip() or len(text) > 4096:
+            raise InferenceUnavailable("The remote tutor returned an invalid response.")
+        return text.strip()
 
 
-# Global model instance
-model_inference = ModelInference()
+model_inference = RemoteInference()

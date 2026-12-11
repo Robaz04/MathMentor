@@ -2,9 +2,11 @@
 
 Draf v0.1 · 11 Desember 2026 · untuk tim frontend
 
+> Catatan integrasi: browser hanya memanggil FastAPI lokal. FastAPI memanggil inferensi Colab via tunnel; lihat [setup repo](README.md#jalankan). `GET /problems` mengembalikan `{ problems, count }`, tidak ada `/topics`, dan health juga melaporkan `adapter_loaded`. Profil dan sesi disimpan di browser, tetapi teks soal dan beberapa pesan siswa yang lolos filter dikirim ke Colab.
+
 ## 1. Ringkasan
 
-MathMentor adalah tutor matematika berbasis AI untuk siswa SMP. Siswa mengerjakan soal cerita lewat chat. Tutor **tidak memberi jawaban akhir**, tetapi membimbing lewat pertanyaan dan hint bertahap. Dokumen ini menjelaskan apa yang harus dibangun tim frontend, bagaimana frontend berbicara dengan backend, dan bagaimana tampilannya.
+MathMentor adalah tutor matematika berbasis AI untuk siswa SMP. Siswa mengerjakan soal cerita lewat chat. Tutor membimbing lewat pertanyaan dan hint bertahap. Setelah jawaban dinilai benar atau salah, siswa dapat memilih **View solution** untuk membuka pembahasan. Dokumen ini menjelaskan apa yang harus dibangun tim frontend, bagaimana frontend berbicara dengan backend, dan bagaimana tampilannya.
 
 **Tujuan frontend**
 
@@ -95,8 +97,8 @@ frontend/
 Tim frontend perlu paham hal berikut sebelum membangun halaman.
 
 1. **Backend stateless.** Setiap `POST /chat` membawa seluruh riwayat percakapan. Frontend yang menyimpan riwayat.
-2. **Jawaban benar hanya ada di backend.** Frontend tidak pernah menerima jawaban atau langkah solusi. Jadi frontend tidak bisa menilai benar/salah sendiri dan harus memercayai `is_correct`.
-3. **Satu giliran chat di backend:** (a) pesan siswa dicek: kalau meminta jawaban, mencoba menyuntikkan instruksi, di luar topik, atau terlalu panjang, backend membalas dengan template tanpa memanggil model; (b) kalau pesan memuat jawaban yang benar, backend menandai `is_correct: true` dengan balasan template; (c) selain itu model AI membalas, dicek oleh pengaman (maksimal 3 percobaan), lalu fallback template bila gagal.
+2. **Backend menilai jawaban.** Frontend memakai `is_correct` untuk skor. Pembahasan bank soal hanya diambil saat siswa memilih **View solution**, dengan `solution_ticket` dari percobaan yang sudah dinilai.
+3. **Satu giliran chat di backend:** backend memeriksa input, menangani penilaian jawaban dan klarifikasi yang bisa diputuskan langsung, lalu memanggil model sekali bila perlu. Pengaman mengganti keluaran model yang ditolak dengan template.
 4. **`source`** bernilai `model` atau `template`. UI tidak perlu membedakan keduanya. Nilai ini dan `flags` hanya untuk debugging (tampilkan bila URL memuat `?debug=1`).
 5. **Hint:** tombol hint mengirim `hint_requested: true`. Backend menyisipkan permintaan hint ke model dan menaikkan `hints_used` (maksimal 3). **Jangan menambahkan permintaan hint ke riwayat chat** dan jangan menampilkannya sebagai bubble siswa.
 6. **`progress`** (0–1) adalah estimasi kasar dari langkah siswa. Bisa tidak naik, dan baru 1.0 saat jawaban benar. Tampilkan sebagai bar tanpa angka persen.
@@ -112,7 +114,8 @@ Base URL dari `VITE_API_URL`. Semua respons JSON. Backend mengaktifkan CORS untu
 | `GET /health` | Status server dan model | Ya |
 | `GET /problems?topic=&difficulty=` | Daftar soal publik (tanpa jawaban) | Ya |
 | `GET /problems/{id}` | Detail satu soal | Ya |
-| `POST /chat` | Satu giliran percakapan | Ya |
+| `POST /chat` | Satu giliran percakapan; `attempt_status` dan tiket setelah dinilai | Ya |
+| `POST /problems/{id}/solution` | Pembahasan `{answer, steps}` dengan `{ticket}` | Ya |
 | `GET /topics` | Topik dengan jumlah soal per level | Opsional |
 
 Bila `/topics` tidak ada, frontend menurunkan topik dan jumlah soal dari `GET /problems` (kelompokkan menurut `topic` dan `difficulty`). Frontend harus mengabaikan field tambahan yang tidak dikenal.
@@ -144,7 +147,8 @@ Respons:
 
 ```json
 { "reply": "Good start. What does the problem say about Sunday?", "is_correct": false,
-  "progress": 0.3, "hints_used": 0, "source": "model", "flags": [] }
+  "progress": 0.3, "hints_used": 0, "source": "model", "flags": [],
+  "attempt_status": "none", "solution_ticket": null }
 ```
 
 - `role` hanya `tutor` atau `student`. `hints_used` 0–3. Panjang pesan siswa: batasi 500 karakter di UI.
@@ -184,7 +188,7 @@ Prefix kunci localStorage: `mm_`. Semua data hanya di perangkat.
 
 `status`: `pending`, `active`, `solved`, `skipped`.
 
-**Pembuatan sesi:** saat 'Start Learning', ambil daftar soal yang cocok dengan topik dan level, acak, ambil maksimal 5 (kurang dari 5 bila soal tidak cukup).
+**Pembuatan sesi:** saat 'Start Learning', acak soal unik yang cocok dengan topik dan level, lalu ambil maksimal 3. Jika hanya tersedia 1–2 soal, gunakan semua soal yang tersedia.
 
 **Skor per soal:** `solved` → `max(0, 100 − 15 × hintsUsed − 5 × max(0, studentMessages − 3))`; `skipped` → 0.
 
@@ -192,7 +196,7 @@ Prefix kunci localStorage: `mm_`. Semua data hanya di perangkat.
 
 **Label pemahaman:** ≥ 80 'Got it'; 50–79 'Almost there'; < 50 'Needs practice', masing-masing dengan satu kalimat saran.
 
-**Pemulihan:** refresh halaman tidak boleh menghilangkan sesi. Sesi aktif dipulihkan dari `mm_session`.
+**Pemulihan:** refresh halaman tidak boleh menghilangkan sesi yang valid. Sesi aktif dipulihkan dari `mm_session`; sesi lama dengan lebih dari 3 soal tidak dimuat.
 
 ## 8. Peta halaman dan penjaga rute
 
@@ -229,7 +233,7 @@ Logo 'MathMentor' (ke `/`), chip nama dengan menu 'Change name', link 'How it wo
 - Sapaan 'Hi, Rina! What do you want to practice?'
 - Kartu topik (1 kolom di HP, 2–3 di desktop): ikon, `topic_name`, deskripsi singkat, jumlah soal. Topik tanpa soal tampil nonaktif dengan label 'Coming soon'.
 - Pemilih level (segmented control): Easy / Medium / Hard, dengan teks bantu ('1–3 steps', '4–5 steps', '6+ steps') dan jumlah soal tersedia untuk topik terpilih.
-- Ringkasan pilihan ('Money · Medium · 5 problems').
+- Ringkasan pilihan ('Money · Medium · 3 problems').
 - Tombol **Start Learning** (nonaktif sampai topik dan level valid dipilih) dan **Back**.
 
 **Acceptance criteria:** hanya kombinasi yang punya soal yang bisa dipilih; pilihan membuat sesi baru dan membuka `/learn`; skeleton loading saat data diambil; pesan jelas bila server mati.
@@ -238,7 +242,7 @@ Logo 'MathMentor' (ke `/`), chip nama dengan menu 'Change name', link 'How it wo
 
 **Tata letak.** Desktop (≥ 1024px): dua kolom, panel soal kiri (sekitar 40%, sticky) dan chat kanan. HP/tablet: bertumpuk; panel soal di atas dan bisa dilipat ('Hide/Show problem'); chat mengisi sisa layar; bar input menempel di bawah dengan padding safe-area.
 
-**Bar atas:** tombol **Exit** (buka modal konfirmasi), penanda 'Problem 2 of 5' dengan titik-titik, chip level.
+**Bar atas:** tombol **Exit** (buka modal konfirmasi), penanda 'Problem 2 of 3' dengan titik-titik, chip level.
 
 **Panel soal:** teks soal, bar **Progress** (accent, tanpa angka), tombol **Get a hint** dengan penghitung 'Hints left: 3', dan tombol teks **Skip problem** (modal konfirmasi, skor 0).
 
@@ -263,7 +267,7 @@ Logo 'MathMentor' (ke `/`), chip nama dengan menu 'Change name', link 'How it wo
 - Refresh di tengah soal memulihkan seluruh percakapan, hint, dan progress.
 - Tidak bisa mengirim dobel saat menunggu respons.
 - Riwayat yang dikirim tidak pernah memuat permintaan hint.
-- Tidak ada elemen yang menampilkan jawaban atau langkah solusi.
+- **View solution** tersedia setelah percobaan dinilai benar atau salah. Membuka pembahasan tidak mengubah status soal atau skor.
 - Seluruh alur bisa dijalankan dengan keyboard saja.
 
 ### 9.5 Ringkasan sesi (`/summary`)
@@ -344,8 +348,8 @@ Tiket F0 dikerjakan lebih dulu. Setelah itu halaman bisa dikerjakan paralel kare
 ## 14. Definition of Done
 
 - Semua halaman di bagian 9 berfungsi dengan mock maupun backend sungguhan.
-- Satu sesi lengkap (5 soal) bisa diselesaikan di HP dan laptop tanpa error di konsol.
-- Tidak ada jawaban atau langkah solusi yang pernah diterima atau ditampilkan oleh frontend.
+- Satu sesi lengkap (maksimal 3 soal) bisa diselesaikan di HP dan laptop tanpa error di konsol.
+- Jawaban dan langkah solusi tidak dikirim lewat katalog atau chat. Pembahasan muncul hanya setelah siswa membuka **View solution** seusai percobaan yang dinilai.
 - Refresh di setiap halaman memulihkan state dengan benar.
 - Seluruh state loading dan error di bagian 11 teruji.
 - Token desain dipakai konsisten, kontras memenuhi AA, alur dapat dioperasikan dengan keyboard.
@@ -357,7 +361,6 @@ Tiket F0 dikerjakan lebih dulu. Setelah itu halaman bisa dikerjakan paralel kare
 2. **Framework:** React + Vite (rencana awal). Apakah tim ingin Next.js? Fitur aplikasi ini tidak membutuhkannya.
 3. **Bahasa UI:** Inggris (asumsi). Ganti ke Indonesia bila diperlukan; tutor tetap berbahasa Inggris.
 4. **Avatar:** apakah pemilih avatar dipakai, atau cukup nama?
-5. **Jumlah soal per sesi:** tetap 5, atau dapat dipilih (3/5)?
-6. **Transkrip chat di ringkasan:** tampil (default) atau hanya teks soal?
-7. **Endpoint `/topics`:** apakah backend menyediakannya, atau frontend menurunkan dari `/problems`?
-8. **Penyesuaian kontrak:** kontrak di bagian 6 harus dicocokkan dengan backend yang dipakai sebelum F4.2.
+5. **Transkrip chat di ringkasan:** tampil (default) atau hanya teks soal?
+6. **Endpoint `/topics`:** apakah backend menyediakannya, atau frontend menurunkan dari `/problems`?
+7. **Penyesuaian kontrak:** kontrak di bagian 6 harus dicocokkan dengan backend yang dipakai sebelum F4.2.
