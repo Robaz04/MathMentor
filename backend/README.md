@@ -1,121 +1,102 @@
-# MathMentor Backend
+# MathMentor Backend - Hybrid Inference
 
-FastAPI backend for the MathMentor intelligent tutoring system.
+Backend with hybrid inference strategy: Remote Colab primary + Local GPU fallback.
 
-## Setup
+## Setup Options
 
-### Prerequisites
-- Python 3.10+
-- CUDA-capable GPU (recommended) or CPU
-- Trained model adapter at `../models/qlora_main_en_v1/epoch1_keep`
-- Problem bank at `../data/problem_bank/problem_bank.json`
-
-### Installation
-
-1. Create virtual environment:
-```bash
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-```
-
-2. Install dependencies:
+### Option A: Remote Only (Recommended for laptops without GPU)
 ```bash
 pip install -r requirements.txt
 ```
 
-3. Configure environment (optional):
+Set in `.env`:
+```
+INFERENCE_URL=https://your-tunnel-url.trycloudflare.com
+INFERENCE_TOKEN=your-secret-token
+ENABLE_LOCAL_FALLBACK=false
+```
+
+### Option B: Hybrid (Remote + Local Fallback)
 ```bash
-cp .env.example .env
-# Edit .env if needed
+pip install -r requirements.txt
+pip install -r requirements-local.txt  # GPU dependencies
 ```
 
-## Running the Server
+Set in `.env`:
+```
+INFERENCE_URL=https://your-tunnel-url.trycloudflare.com
+INFERENCE_TOKEN=your-secret-token
+ENABLE_LOCAL_FALLBACK=true
+LOCAL_ADAPTER_PATH=../models/qlora_main_en_v1/epoch1_keep
+```
 
-### Development mode:
+## How It Works
+
+**Inference Priority:**
+1. **Remote Colab (Primary)** - Fast, no GPU needed, works on any laptop
+2. **Local Model (Fallback)** - Auto-activates when Colab unavailable (requires GPU + transformers)
+3. **Template (Last Resort)** - Safe generic responses if both fail
+
+**Automatic Switching:**
+- If Colab disconnects → automatically uses local model
+- If Colab reconnects → switches back to remote
+- Zero downtime, transparent to frontend
+
+## Running
+
 ```bash
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+# Development
+uvicorn app.main:app --reload
+
+# Production
+uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-### Production mode:
-```bash
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+Check status: `GET /health`
+
+Response shows:
+```json
+{
+  "model_mode": "fine-tuned (remote)" // or "(local)" if fallback active
+  "primary": "remote",  // or "local" or "none"
+  "remote_available": true/false,
+  "local_available": true/false,
+  "local_device": "cuda" // only if local enabled
+}
 ```
 
-The API will be available at:
-- API: http://localhost:8000
-- Interactive docs: http://localhost:8000/docs
-- ReDoc: http://localhost:8000/redoc
+## Team Usage
 
-## API Endpoints
+**Laptop with GPU (can run model locally):**
+- Install both requirements files
+- Set `ENABLE_LOCAL_FALLBACK=true`
+- Backend works even if Colab down
 
-### Health Check
-- `GET /health` - Check server and model status
+**Laptop without GPU (cannot run model):**
+- Install only `requirements.txt`
+- Set `ENABLE_LOCAL_FALLBACK=false`
+- Backend depends on Colab (lighter setup)
 
-### Problems
-- `GET /problems?difficulty={Easy|Medium|Hard}` - Get list of problems
-- `GET /problems/{problem_id}` - Get specific problem
-
-### Chat
-- `POST /chat` - Send tutoring chat message
-
-## Project Structure
-
-```
-backend/
-├── app/
-│   ├── __init__.py
-│   ├── main.py           # FastAPI app and startup
-│   ├── config.py         # Settings and configuration
-│   ├── inference.py      # Model loading and generation
-│   ├── models.py         # Pydantic schemas
-│   └── routes/
-│       ├── __init__.py
-│       ├── health.py     # Health endpoint
-│       ├── problems.py   # Problem bank endpoints
-│       └── chat.py       # Tutoring chat endpoint
-├── requirements.txt
-├── .env.example
-└── README.md
-```
-
-## Configuration
-
-Key settings in `config.py`:
-
-- `BASE_MODEL_NAME`: Hugging Face model identifier
-- `ADAPTER_PATH`: Path to fine-tuned adapter
-- `USE_4BIT`: Enable 4-bit quantization
-- `MAX_NEW_TOKENS`: Maximum tokens to generate
-- `TEMPERATURE`: Sampling temperature
-- `PROBLEM_BANK_PATH`: Path to problem bank JSON
-
-## Model Inference Modes
-
-1. **fine-tuned**: Using base model + adapter (preferred)
-2. **base**: Using base model only (if adapter not found)
-3. **template-fallback**: Safe template responses (if model fails to load)
-
-Check current mode via `GET /health`.
-
-## Security Notes
-
-- Problem answers and solutions are never sent to the frontend
-- All tutoring logic and answer checking happens server-side
-- CORS is configured for localhost:5173 (React dev server)
+Both configs work with same frontend - no code changes needed!
 
 ## Troubleshooting
 
-### CUDA Out of Memory
-- Enable 4-bit quantization: `USE_4BIT=true`
-- Reduce `MAX_NEW_TOKENS`
-- Use CPU: `DEVICE=cpu`
+**Local fallback not loading:**
+- Check GPU available: Run `nvidia-smi` or check CUDA in Python
+- Check adapter exists: `../models/qlora_main_en_v1/epoch1_keep/`
+- Check transformers installed: `pip list | grep transformers`
+- Set `ENABLE_LOCAL_FALLBACK=false` to disable and use remote only
 
-### Model Not Loading
-- Check adapter path exists
-- Verify base model can be downloaded from Hugging Face
-- Check logs for specific errors
+**Colab connection failed:**
+- Check tunnel URL in `.env`
+- Verify token matches Colab
+- If local fallback enabled, it auto-switches to local
 
-### Slow Inference
-- Ensure CUDA is available and enabled
-- Use GPU with sufficient VRAM (8GB+ recommended)
-- Reduce MAX_NEW_TOKENS if needed
+## API Endpoints
+
+Same as before:
+- `GET /health` - Server and model status
+- `GET /problems` - Problem list
+- `POST /chat` - Tutoring chat
+
+No changes to API contract - hybrid inference is transparent.

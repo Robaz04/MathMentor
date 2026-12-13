@@ -1,0 +1,28 @@
+============================================================
+TRAINING SUMMARY - MathMentor QLoRA Fine-tuning
+============================================================
+
+Total Training Steps: 1400
+Epochs Completed: 1.00
+Total Training Examples Processed: 1400
+
+LOSS STATISTICS:
+  Initial Training Loss: 2.5215
+  Final Training Loss: 1.6368
+  Loss Reduction: 0.8847 (35.1%)
+  Mean Training Loss: 1.6813
+  Std Training Loss: 0.1409
+
+  Validation Loss (Epoch 1): 1.7289
+
+LEARNING RATE:
+  Initial LR: 2.71e-05
+  Final LR: 1.05e-04
+
+CONFIGURATION:
+  Batch Size: 1
+  Logging Steps: 20
+  Save Steps: 50
+  Eval Steps: 500
+
+============================================================

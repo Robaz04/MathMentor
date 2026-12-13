@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .config import settings
+from .config import settings, LOCAL_ADAPTER_PATH
 from .inference import model_inference
 from .routes import health, problems, chat
 
@@ -25,9 +25,19 @@ async def lifespan(app: FastAPI):
     # Load problem bank
     problems.load_problem_bank()
     
-    # Load model
-    logger.info("Loading model and adapter...")
-    model_inference.load_model()
+    # Enable local fallback if configured
+    if settings.ENABLE_LOCAL_FALLBACK:
+        logger.info("Enabling local inference fallback...")
+        model_inference.enable_local_fallback(
+            base_model=settings.BASE_MODEL_NAME,
+            adapter_path=LOCAL_ADAPTER_PATH
+        )
+    else:
+        logger.info("Local fallback disabled in config")
+    
+    # Check initial health
+    health_status = await model_inference.health()
+    logger.info(f"Inference status: {health_status['model_mode']} (primary: {health_status.get('primary', 'unknown')})")
     
     yield
     

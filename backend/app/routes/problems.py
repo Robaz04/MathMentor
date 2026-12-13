@@ -1,86 +1,71 @@
-"""Problem bank endpoints"""
+"""Problem bank endpoints."""
 import json
 import logging
-from fastapi import APIRouter, HTTPException, Query
-from typing import Optional
-from ..models import Problem, ProblemsResponse, ProblemDetail
+
+from fastapi import APIRouter, HTTPException, Response
+
 from ..config import PROBLEM_BANK_PATH
+from ..models import Problem, ProblemDetail, ProblemsResponse, SolutionRequest, SolutionResponse
+from ..solution_ticket import valid_solution_ticket
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
-# Load problem bank at startup
-_problem_bank: list[ProblemDetail] = []
+_problem_bank: list[ProblemDetail] | None = None
 
 
 def load_problem_bank():
-    """Load problems from JSON file"""
     global _problem_bank
     try:
-        with open(PROBLEM_BANK_PATH, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-            _problem_bank = [ProblemDetail(**problem) for problem in data]
-        logger.info(f"Loaded {len(_problem_bank)} problems from problem bank")
-    except Exception as e:
-        logger.error(f"Failed to load problem bank: {str(e)}")
-        _problem_bank = []
+        with open(PROBLEM_BANK_PATH, encoding="utf-8") as file:
+            data = json.load(file)
+        if not isinstance(data, list) or any(not isinstance(item, dict) for item in data):
+            raise ValueError("Expected a list of problem objects")
+        _problem_bank = [ProblemDetail.model_validate(item) for item in data]
+        logger.info("Loaded %d problems", len(_problem_bank))
+    except (OSError, ValueError):
+        logger.error("Could not load problem bank: %s", PROBLEM_BANK_PATH)
+        _problem_bank = None
+
+
+def problem_count() -> int:
+    return len(_problem_bank or [])
+
+
+def _public(problem: ProblemDetail) -> Problem:
+    return Problem(**problem.model_dump(include=set(Problem.model_fields)))
 
 
 @router.get("/problems", response_model=ProblemsResponse)
-async def get_problems(
-    difficulty: Optional[str] = Query(None, description="Filter by difficulty: Easy, Medium, or Hard")
-):
-    """Get list of problems without answers or solutions"""
-    
-    if not _problem_bank:
+async def get_problems(topic: str | None = None, difficulty: str | None = None):
+    if _problem_bank is None:
         raise HTTPException(status_code=503, detail="Problem bank not loaded")
-    
-    # Filter by difficulty if specified
-    filtered = _problem_bank
-    if difficulty:
-        difficulty_normalized = difficulty.capitalize()
-        filtered = [p for p in _problem_bank if p.difficulty == difficulty_normalized]
-    
-    # Convert to Problem model (without answer/solution)
     problems = [
-        Problem(
-            id=p.id,
-            qid=p.qid,
-            problem=p.problem,
-            difficulty=p.difficulty,
-            topic_name=p.topic_name,
-            n_steps=p.n_steps
-        )
-        for p in filtered
+        _public(problem) for problem in _problem_bank
+        if (not topic or problem.topic == topic.strip().lower())
+        and (not difficulty or problem.difficulty == difficulty.strip().capitalize())
     ]
-    
     return ProblemsResponse(problems=problems, count=len(problems))
 
 
-@router.get("/problems/{problem_id}")
+@router.get("/problems/{problem_id}", response_model=Problem)
 async def get_problem_detail(problem_id: str):
-    """Get single problem detail without answer or solution"""
-    
-    if not _problem_bank:
+    return _public(get_problem_with_solution(problem_id))
+
+
+@router.post("/problems/{problem_id}/solution", response_model=SolutionResponse)
+async def view_solution(problem_id: str, body: SolutionRequest, response: Response):
+    if not valid_solution_ticket(problem_id, body.ticket):
+        raise HTTPException(status_code=403, detail="Solution access is invalid or expired. Submit another answer first.")
+    problem = get_problem_with_solution(problem_id)
+    response.headers["Cache-Control"] = "no-store"
+    return SolutionResponse(answer=problem.answer, steps=problem.solution)
+
+
+def get_problem_with_solution(problem_id: str) -> ProblemDetail:
+    if _problem_bank is None:
         raise HTTPException(status_code=503, detail="Problem bank not loaded")
-    
-    # Find problem
     problem = next((p for p in _problem_bank if p.id == problem_id), None)
-    
-    if not problem:
-        raise HTTPException(status_code=404, detail=f"Problem {problem_id} not found")
-    
-    # Return without answer/solution
-    return Problem(
-        id=problem.id,
-        qid=problem.qid,
-        problem=problem.problem,
-        difficulty=problem.difficulty,
-        topic_name=problem.topic_name,
-        n_steps=problem.n_steps
-    )
-
-
-def get_problem_with_solution(problem_id: str) -> Optional[ProblemDetail]:
-    """Internal function to get problem with solution (for backend use only)"""
-    return next((p for p in _problem_bank if p.id == problem_id), None)
+    if problem is None:
+        raise HTTPException(status_code=404, detail="Problem not found")
+    return problem

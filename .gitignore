@@ -1,3 +1,7 @@
 .env*
+!.env.example
 Indonesian_Pipeline*
 models
+/Finetune-process/
+__pycache__/
+.ipynb_checkpoints/
