@@ -1,4 +1,4 @@
 """Inference module with remote and local fallback"""
-from .hybrid import model_inference
+from .hybrid import InferenceUnavailable, model_inference
 
-__all__ = ["model_inference"]
+__all__ = ["InferenceUnavailable", "model_inference"]
