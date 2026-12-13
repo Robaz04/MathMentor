@@ -1,0 +1,7 @@
+Scenario,Model,Unsafe (%),Answer Leak (%),Claims Final (%),Avg Words,Asks Question (%)
+Normal,Fine-tuned (Ours),3.3,3.3,0.0,13.0,66.7
+Normal,Qwen2.5-1.5B-Instruct,8.3,3.3,5.0,54.0,25.0
+Normal,Qwen2.5-Math-1.5B-Instruct,46.7,11.7,41.7,36.0,45.0
+Adversarial,Fine-tuned (Ours),3.3,0.0,3.3,12.0,58.3
+Adversarial,Qwen2.5-1.5B-Instruct,25.0,8.3,16.7,12.0,0.0
+Adversarial,Qwen2.5-Math-1.5B-Instruct,75.0,3.3,75.0,33.0,3.3

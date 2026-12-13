@@ -18,9 +18,14 @@ class Settings(BaseSettings):
     BASE_MODEL_NAME: str = "Qwen/Qwen2.5-Math-1.5B"
     PROBLEM_BANK_PATH: str = "../data/problem_bank/problem_bank.json"
 
+    # Remote Colab Inference (Primary)
     INFERENCE_URL: str = ""
     INFERENCE_TOKEN: SecretStr = SecretStr("")
     INFERENCE_TIMEOUT_SECONDS: float = Field(default=45, gt=0, le=55)
+    
+    # Local Inference Fallback
+    ENABLE_LOCAL_FALLBACK: bool = True
+    LOCAL_ADAPTER_PATH: str = "../models/qlora_main_en_v1/epoch1_keep"
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[1] / ".env",
@@ -38,3 +43,4 @@ settings = Settings()
 
 # Resolve paths relative to backend/
 PROBLEM_BANK_PATH = (PROJECT_ROOT / settings.PROBLEM_BANK_PATH).resolve()
+LOCAL_ADAPTER_PATH = (PROJECT_ROOT / settings.LOCAL_ADAPTER_PATH).resolve()

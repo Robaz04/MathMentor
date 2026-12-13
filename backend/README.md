@@ -1,45 +1,102 @@
-# MathMentor API lokal
+# MathMentor Backend - Hybrid Inference
 
-FastAPI menyajikan soal, memproses chat, dan memanggil inferensi Colab. Laptop tidak perlu CUDA, checkpoint, atau PyTorch. Lihat [setup lengkap](../README.md#jalankan) dan [panduan Colab](../colab/README.md).
+Backend with hybrid inference strategy: Remote Colab primary + Local GPU fallback.
 
-Dari `backend/`, pasang `python -m pip install -r requirements.txt`, salin `.env.example` menjadi `.env`, lalu jalankan `python -m uvicorn app.main:app --host 127.0.0.1 --port 8000`. Gunakan virtual environment Python 3.11+.
+## Setup Options
 
-| Env | Arti |
-| --- | --- |
-| `INFERENCE_URL` | Origin HTTPS Cloudflare tanpa `/generate`. HTTP hanya di loopback untuk uji lokal. |
-| `INFERENCE_TOKEN` | Token yang sama dengan Colab. Tidak dikirim ke browser. |
-| `INFERENCE_TIMEOUT_SECONDS` | Default 45 detik, maksimum 55 agar di bawah batas UI 60 detik. |
-| `CORS_ORIGINS` | Array JSON origin frontend yang diizinkan; default localhost dan 127.0.0.1 port 5173. |
-| `PROBLEM_BANK_PATH` | Default `../data/problem_bank/problem_bank.json`, relatif ke folder `backend/`, atau gunakan path absolut. |
-
-Ubah `INFERENCE_URL` dan restart FastAPI setelah tunnel dibuat ulang. Ganti token bila bocor. Jangan commit `.env`.
-
-## Kontrak browser
-
-Swagger lokal: `http://localhost:8000/docs`.
-
-- `GET /health`: status proses, jumlah soal, `loaded`, `adapter_loaded`, `model_mode` dan diagnostik ringkas. API dan bank soal tetap bisa hidup saat Colab mati.
-- `GET /problems?topic=&difficulty=`: `{problems, count}`. `GET /problems/{id}`: satu soal. Keduanya hanya mengembalikan field publik.
-- `POST /chat`: `{problem_id, messages: [{role, content}], hints_used, hint_requested}`. Role `student` atau `tutor`. Respons berisi `reply`, `is_correct`, `progress`, `hints_used`, `source`, `flags`, `attempt_status`, dan `solution_ticket` (hanya untuk jawaban yang dinilai benar atau salah). Permintaan hint bukan pesan siswa. Bila inferensi dibutuhkan tetapi tidak tersedia, respons `503`. Jika keluaran model gagal validasi, backend mencoba maksimal satu regenerasi sebelum mengirim fallback yang ditandai `source: template` dan `unsafe_model_reply`; `regenerated` menandai regenerasi yang berhasil.
-- `POST /problems/{id}/solution` dengan `{ticket}` mengembalikan `{answer, steps}` dari bank soal, terpisah dari skor. Tiket hanya berlaku untuk soal terkait, kedaluwarsa setelah delapan jam atau saat proses FastAPI dimulai ulang. Gunakan satu worker untuk setup lokal ini.
-
-Smoke test dari terminal PowerShell terpisah saat FastAPI sudah jalan:
-
-```powershell
-Invoke-RestMethod http://localhost:8000/health
-$p = (Invoke-RestMethod http://localhost:8000/problems).problems[0]
-$body = @{
-  problem_id = $p.id
-  messages = @(
-    @{role = 'tutor'; content = $p.opener},
-    @{role = 'student'; content = 'I will list the quantities first.'}
-  )
-  hints_used = 0
-  hint_requested = $false
-} | ConvertTo-Json -Depth 5
-Invoke-RestMethod http://localhost:8000/chat -Method Post -ContentType 'application/json' -Body $body
+### Option A: Remote Only (Recommended for laptops without GPU)
+```bash
+pip install -r requirements.txt
 ```
 
-Cek `loaded: true`, `adapter_loaded: true`, dan balasan chat. `source: template` bisa sah; untuk menguji jalur model, cari giliran dengan `source: model` atau jalankan smoke test Colab.
+Set in `.env`:
+```
+INFERENCE_URL=https://your-tunnel-url.trycloudflare.com
+INFERENCE_TOKEN=your-secret-token
+ENABLE_LOCAL_FALLBACK=false
+```
 
-Dari `backend/`, jalankan `python -m unittest discover -s tests` untuk cek kontrak chat dan `python inference_check.py` untuk cek HTTP, autentikasi, dan batas URL memakai server tiruan di loopback.
+### Option B: Hybrid (Remote + Local Fallback)
+```bash
+pip install -r requirements.txt
+pip install -r requirements-local.txt  # GPU dependencies
+```
+
+Set in `.env`:
+```
+INFERENCE_URL=https://your-tunnel-url.trycloudflare.com
+INFERENCE_TOKEN=your-secret-token
+ENABLE_LOCAL_FALLBACK=true
+LOCAL_ADAPTER_PATH=../models/qlora_main_en_v1/epoch1_keep
+```
+
+## How It Works
+
+**Inference Priority:**
+1. **Remote Colab (Primary)** - Fast, no GPU needed, works on any laptop
+2. **Local Model (Fallback)** - Auto-activates when Colab unavailable (requires GPU + transformers)
+3. **Template (Last Resort)** - Safe generic responses if both fail
+
+**Automatic Switching:**
+- If Colab disconnects → automatically uses local model
+- If Colab reconnects → switches back to remote
+- Zero downtime, transparent to frontend
+
+## Running
+
+```bash
+# Development
+uvicorn app.main:app --reload
+
+# Production
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+Check status: `GET /health`
+
+Response shows:
+```json
+{
+  "model_mode": "fine-tuned (remote)" // or "(local)" if fallback active
+  "primary": "remote",  // or "local" or "none"
+  "remote_available": true/false,
+  "local_available": true/false,
+  "local_device": "cuda" // only if local enabled
+}
+```
+
+## Team Usage
+
+**Laptop with GPU (can run model locally):**
+- Install both requirements files
+- Set `ENABLE_LOCAL_FALLBACK=true`
+- Backend works even if Colab down
+
+**Laptop without GPU (cannot run model):**
+- Install only `requirements.txt`
+- Set `ENABLE_LOCAL_FALLBACK=false`
+- Backend depends on Colab (lighter setup)
+
+Both configs work with same frontend - no code changes needed!
+
+## Troubleshooting
+
+**Local fallback not loading:**
+- Check GPU available: Run `nvidia-smi` or check CUDA in Python
+- Check adapter exists: `../models/qlora_main_en_v1/epoch1_keep/`
+- Check transformers installed: `pip list | grep transformers`
+- Set `ENABLE_LOCAL_FALLBACK=false` to disable and use remote only
+
+**Colab connection failed:**
+- Check tunnel URL in `.env`
+- Verify token matches Colab
+- If local fallback enabled, it auto-switches to local
+
+## API Endpoints
+
+Same as before:
+- `GET /health` - Server and model status
+- `GET /problems` - Problem list
+- `POST /chat` - Tutoring chat
+
+No changes to API contract - hybrid inference is transparent.
