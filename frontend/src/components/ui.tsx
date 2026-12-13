@@ -65,8 +65,8 @@ export function NameForm({ initial, action, onSave }: { initial?: User | null; a
   }
   return <form onSubmit={submit} noValidate className="grid gap-4">
     <div><label className="field-label" htmlFor={id}>What should we call you?</label>
-    <input className="field w-full" id={id} autoComplete="off" placeholder="Enter your first name or nickname" value={name} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} onChange={event => { setName(event.target.value); setError('') }} />
-    {error && <p id={`${id}-error`} className="error-text small mt-1" role="alert">{error}</p>}</div>
+      <input className="field w-full" id={id} autoComplete="off" placeholder="Enter your first name or nickname" value={name} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} onChange={event => { setName(event.target.value); setError('') }} />
+      {error && <p id={`${id}-error`} className="error-text small mt-1" role="alert">{error}</p>}</div>
     <fieldset><legend className="field-label">Pick an avatar</legend><div className="flex flex-wrap gap-2">
       {(Object.keys(avatars) as Avatar[]).map(option => <label className="avatar-choice" key={option}>
         <input type="radio" name={`${id}-avatar`} checked={avatar === option} onChange={() => setAvatar(option)} />
@@ -92,10 +92,10 @@ export function Header() {
   const status = health === undefined ? 'Checking' : health === null ? 'Offline' : 'Connected'
   return <header className="site-header">
     <div className="shell flex min-h-[68px] flex-wrap items-center justify-between gap-x-4 gap-y-0">
-      <Link className="brand" to="/"><span className="brand-mark"><Icon name="logo" size={22} /></span>MathMentor</Link>
+      <Link className="brand" to="/"><span className="brand-mark"><img src="/mathmentor.png" alt="" width={28} height={28} /></span>MathMentor</Link>
       <nav aria-label="Main navigation" className="header-nav flex items-center gap-3 sm:gap-5">
-        <Link className="nav-link" to="/about">How it works</Link>
-        <span className="server-chip" role="status" aria-label={`Server: ${status}`}><span className={`status-dot ${status.toLowerCase()}`} />{status}</span>
+        <Link className="nav-link" to="/about">How it works?</Link>
+        <span className={`server-chip ${status.toLowerCase()}`} role="status" aria-label={`Server: ${status}`}>{status}</span>
         {user && <details ref={menu} className="profile" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false }} onKeyDown={event => {
           if (event.key === 'Escape' && menu.current?.open) { menu.current.open = false; menu.current.querySelector('summary')?.focus() }
         }}>
@@ -115,9 +115,9 @@ export function ErrorBanner({ children, retry }: { children: ReactNode; retry?: 
 export function ChatBubble({ message, name = 'You', avatar, debug = false }: { message: ChatMessage; name?: string; avatar?: Avatar; debug?: boolean }) {
   const student = message.role === 'student'
   return <div className={`chat-row ${student ? 'student' : ''}`}>
-    <span className="chat-avatar" aria-hidden="true">{student && avatar ? avatars[avatar] : <Icon name={student ? 'chat' : 'spark'} size={18} />}</span>
+    <span className="chat-avatar" aria-hidden="true">{student && avatar ? avatars[avatar] : student ? <Icon name="chat" size={18} /> : <img src="/mathmentor.png" alt="" width={20} height={20} />}</span>
     <div className="chat-cell"><div className="chat-caption"><span>{student ? name : 'Tutor'}</span>{message.hint && <span className="hint-tag"><Icon name="light" size={15} /> Hint {message.hint}/3</span>}</div>
-    <div className="chat-bubble">{message.content}</div>
-    {debug && message.source && <p className="small muted mt-1">Source: {message.source} · Flags: {message.flags?.join(', ') || 'none'}</p>}</div>
+      <div className="chat-bubble">{message.content}</div>
+      {debug && message.source && <p className="small muted mt-1">Source: {message.source} · Flags: {message.flags?.join(', ') || 'none'}</p>}</div>
   </div>
 }
